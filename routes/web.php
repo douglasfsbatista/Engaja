@@ -14,6 +14,8 @@ use App\Http\Controllers\AutorizacaoImagemImportController;
 use App\Http\Controllers\AvaliacaoAtividadeController;
 use App\Http\Controllers\AvaliacaoConsolidadaController;
 use App\Http\Controllers\AvaliacaoController;
+use App\Http\Controllers\CapfInscricaoController;
+use App\Http\Controllers\CapfInscritoAdminController;
 use App\Http\Controllers\Cartas\AuthController as CartasAuthController;
 use App\Http\Controllers\Cartas\CartaController as CartasCartaController;
 use App\Http\Controllers\Cartas\CartaViewerDiagnosticController as CartasViewerDiagnosticController;
@@ -49,6 +51,30 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::prefix('capf')
+    ->name('capf.')
+    ->group(function () {
+        Route::middleware('capf.iframe')->group(function () {
+            Route::get('/inscricao', [CapfInscricaoController::class, 'create'])
+                ->name('inscricao.create');
+            Route::post('/inscricao', [CapfInscricaoController::class, 'store'])
+                ->middleware('throttle:capf-inscricao')
+                ->name('inscricao.store');
+            Route::get('/localidades/estados/{estado}/municipios', [CapfInscricaoController::class, 'municipios'])
+                ->whereNumber('estado')
+                ->middleware('throttle:60,1')
+                ->name('inscricao.municipios');
+        });
+
+        Route::middleware(['auth', 'role:administrador|gerente|eq_pedagogica|articulador'])
+            ->prefix('inscritos')
+            ->name('inscritos.')
+            ->group(function () {
+                Route::get('/', [CapfInscritoAdminController::class, 'index'])->name('index');
+                Route::get('/exportar', [CapfInscritoAdminController::class, 'export'])->name('export');
+            });
+    });
 
 Route::prefix('cartas')->name('cartas.')->group(function () {
     Route::get('/localidades/estados', [CartasAuthController::class, 'estados'])->name('localidades.estados');
