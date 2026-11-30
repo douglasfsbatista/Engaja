@@ -83,7 +83,7 @@ class CapfInscricaoService
                 $soma += ((int) $digitos[$c]) * (($t + 1) - $c);
             }
             $digito = ((10 * $soma) % 11) % 10;
-            if ((int) $digitos[$c] !== $digito) {
+            if ((int) $digitos[$t] !== $digito) {
                 return false;
             }
         }

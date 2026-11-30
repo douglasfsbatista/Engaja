@@ -212,6 +212,10 @@
       iframe.style.height = Number(event.data.height) + 'px';
     }
 
+    if (event.data.type === 'capf-iframe-scroll-top') {
+      iframe.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     if (event.data.type === 'capf-inscricao-sucesso' && typeof event.data.redirectUrl === 'string' && /^https?:\/\//i.test(event.data.redirectUrl)) {
       window.location.href = event.data.redirectUrl;
     }

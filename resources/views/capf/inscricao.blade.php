@@ -83,6 +83,13 @@
             display: block;
         }
 
+        .capf-alert--bottom {
+            margin-top: 12px;
+            margin-bottom: 10px;
+            font-size: 0.84rem;
+            padding: 10px 14px;
+        }
+
         .capf-field {
             margin-bottom: 14px;
         }
@@ -491,7 +498,7 @@
         <form
             id="capfForm"
             method="POST"
-            action="{{ route('capf.inscricao.store') }}"
+            action="{{ route('capf.inscricao.store', [], false) }}"
             novalidate
             @if ($sucessoInicial) style="display: none;" @endif
         >
@@ -778,11 +785,18 @@
 
             {{-- Google reCAPTCHA v2 --}}
             @if ($recaptchaSiteKey)
-                <div class="capf-recaptcha-wrap @error('g-recaptcha-response') is-invalid @enderror" id="recaptchaWrap">
+                <div class="capf-recaptcha-wrap @error('g-recaptcha-response') is-invalid @enderror" id="recaptchaWrap" tabindex="-1">
                     <div class="g-recaptcha" data-sitekey="{{ $recaptchaSiteKey }}"></div>
                     <span class="capf-error-msg @error('g-recaptcha-response') is-visible @enderror" data-error-for="g-recaptcha-response">@error('g-recaptcha-response'){{ $message }}@enderror</span>
                 </div>
             @endif
+
+            <div
+                id="capfAlertBottom"
+                class="capf-alert capf-alert--bottom {{ $primeiraMensagemErro ? 'is-visible' : '' }}"
+                role="alert"
+                aria-live="assertive"
+            >{{ $primeiraMensagemErro }}</div>
 
             <button type="submit" class="capf-submit" id="capfSubmitBtn">
                 Quero me inscrever
@@ -841,6 +855,7 @@
     const shell = document.getElementById('capfShell');
     const form = document.getElementById('capfForm');
     const alertBox = document.getElementById('capfAlert');
+    const alertBottomBox = document.getElementById('capfAlertBottom');
     const submitBtn = document.getElementById('capfSubmitBtn');
     const successBox = document.getElementById('capfSuccess');
     const newRegBtn = document.getElementById('capfNewRegistrationBtn');
@@ -859,7 +874,7 @@
     const recaptchaWrap = document.getElementById('recaptchaWrap');
     const tokenInput = document.getElementById('_capf_token');
 
-    const municipiosUrlTemplate = @json(route('capf.inscricao.municipios', ['estado' => '__ESTADO__']));
+    const municipiosUrlTemplate = @json(route('capf.inscricao.municipios', ['estado' => '__ESTADO__'], false));
     const recaptchaEnabled = @json((bool) $recaptchaSiteKey);
 
     const particulasMinusculas = new Set(['da', 'das', 'de', 'do', 'dos', 'e']);
@@ -927,7 +942,7 @@
                 soma += parseInt(d[c], 10) * ((t + 1) - c);
             }
             const digito = ((10 * soma) % 11) % 10;
-            if (parseInt(d[c], 10) !== digito) return false;
+            if (parseInt(d[t], 10) !== digito) return false;
         }
         return true;
     };
@@ -1025,6 +1040,10 @@
     const clearAllErrors = () => {
         alertBox.textContent = '';
         alertBox.classList.remove('is-visible');
+        if (alertBottomBox) {
+            alertBottomBox.textContent = '';
+            alertBottomBox.classList.remove('is-visible');
+        }
         fieldOrder.forEach(clearFieldError);
     };
 
@@ -1069,6 +1088,10 @@
         if (firstMessage) {
             alertBox.textContent = firstMessage;
             alertBox.classList.add('is-visible');
+            if (alertBottomBox) {
+                alertBottomBox.textContent = firstMessage;
+                alertBottomBox.classList.add('is-visible');
+            }
         }
 
         if (firstField && fieldFocusMap[firstField]) {
@@ -1079,6 +1102,10 @@
             target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } else if (firstMessage) {
             alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'capf-iframe-scroll-top' }, '*');
         }
 
         notifyHeight();
@@ -1278,27 +1305,27 @@
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
-        if (nomeInput.value.trim()) {
-            nomeInput.value = formatarNome(nomeInput.value);
-        }
-
-        const clientErrors = validateClientSide();
-        if (Object.keys(clientErrors).length > 0) {
-            applyErrors(clientErrors);
-            return;
-        }
-
-        clearAllErrors();
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Enviando inscrição...';
-
         try {
+            if (nomeInput.value.trim()) {
+                nomeInput.value = formatarNome(nomeInput.value);
+            }
+
+            const clientErrors = validateClientSide();
+            if (Object.keys(clientErrors).length > 0) {
+                applyErrors(clientErrors);
+                return;
+            }
+
+            clearAllErrors();
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Enviando inscrição...';
+
             const formData = new FormData(form);
             if (recaptchaEnabled && typeof window.grecaptcha !== 'undefined') {
                 formData.set('g-recaptcha-response', window.grecaptcha.getResponse());
             }
 
-            const response = await fetch(form.action, {
+            const response = await fetch(form.getAttribute('action'), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
