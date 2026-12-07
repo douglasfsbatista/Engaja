@@ -19,6 +19,7 @@ use App\Http\Controllers\CapfInscritoAdminController;
 use App\Http\Controllers\Cartas\AuthController as CartasAuthController;
 use App\Http\Controllers\Cartas\CartaController as CartasCartaController;
 use App\Http\Controllers\Cartas\CartaViewerDiagnosticController as CartasViewerDiagnosticController;
+use App\Http\Controllers\Cartas\CertificadoController as CartasCertificadoController;
 use App\Http\Controllers\Cartas\RelatorioController as CartasRelatorioController;
 use App\Http\Controllers\Cartas\UserManagementController as CartasUserManagementController;
 use App\Http\Controllers\CertificadoController;
@@ -129,6 +130,10 @@ Route::prefix('cartas')->name('cartas.')->group(function () {
         Route::middleware('cartas.verified')->group(function () {
             Route::post('/welcome-seen', [CartasAuthController::class, 'markWelcomeSeen'])->name('welcome.seen');
             Route::get('/dashboard', [CartasCartaController::class, 'dashboard'])->name('dashboard');
+            Route::get('/meus-certificados', [CartasCertificadoController::class, 'index'])->name('certificados.index');
+            Route::get('/meus-certificados/{certificado}/download', [CartasCertificadoController::class, 'download'])
+                ->whereNumber('certificado')
+                ->name('certificados.download');
             Route::get('/relatorios', [CartasRelatorioController::class, 'index'])
                 ->middleware('can:cartas.ver-relatorios')
                 ->name('relatorios.index');

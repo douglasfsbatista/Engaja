@@ -50,6 +50,7 @@ class EnsureSistemaAccess
             'verification.verify',
             'cartas.verification.verify',
             'capf.inscricao.*',
+            'certificados.validacao',
         );
     }
 }
