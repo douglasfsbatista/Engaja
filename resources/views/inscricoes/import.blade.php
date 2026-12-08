@@ -117,7 +117,7 @@
 
         <div class="mb-3">
           <div class="form-text">
-            Colunas aceitas: <code>nome</code>, <code>email</code>, <code>cpf</code>, <code>telefone</code>, <code>municipio</code>, <code>estado</code>, <code>tipo_de_organizacao</code>, <code>organizacao</code>, <code>tag</code>, <code>identidade_genero</code>, <code>raca_cor</code>, <code>comunidade_tradicional</code>, <code>faixa_etaria</code>, <code>pcd</code>, <code>orientacao_sexual</code>.
+            Colunas aceitas: <code>nome</code>, <code>email</code>, <code>cpf</code>, <code>telefone</code>, <code>municipio</code>, <code>estado</code>, <code>tipo_de_organizacao</code>, <code>organizacao</code>, <code>tag</code>, <code>data_nascimento</code>, <code>sexo</code>, <code>identidade_genero</code>, <code>raca_cor</code>, <code>comunidade_tradicional</code>, <code>faixa_etaria</code>, <code>pcd</code>, <code>orientacao_sexual</code>.
             <br>
             Municípios não cadastrados serão consultados no IBGE e criados automaticamente. Informe o estado/UF quando houver cidades com o mesmo nome.
           </div>
@@ -317,6 +317,42 @@
                   @endforeach
                 </ul>
                 <p class="mb-0 text-muted small">Valores fora da lista serão ignorados.</p>
+              </div>
+            </div>
+          </div>
+
+          {{-- Data de nascimento --}}
+          <div class="accordion-item">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#campo-nascimento">
+                <span class="badge bg-secondary me-2">Opcional</span> Data de nascimento
+              </button>
+            </h2>
+            <div id="campo-nascimento" class="accordion-collapse collapse" data-bs-parent="#accordionCampos">
+              <div class="accordion-body">
+                <p>Se informada, a data de nascimento deve ser válida, sem data futura. Use <code>DD/MM/AAAA</code>, <code>DD/MM/AA</code> ou <code>AAAA-MM-DD</code>.</p>
+                <p class="text-muted small">Ao utilizar anos com dois dígitos, valores até {{ now()->format('y') }} pertencem ao século atual; os demais, ao anterior. Para pessoas com 100 anos ou mais, é necessário informar o ano com quatro dígitos.</p>
+                <p class="mb-0 text-muted small">Células reconhecidas pelo Excel como data também são aceitas, mesmo quando exibem o ano com dois dígitos.</p>
+              </div>
+            </div>
+          </div>
+
+          {{-- Sexo --}}
+          <div class="accordion-item">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#campo-sexo">
+                <span class="badge bg-secondary me-2">Opcional</span> Sexo
+              </button>
+            </h2>
+            <div id="campo-sexo" class="accordion-collapse collapse" data-bs-parent="#accordionCampos">
+              <div class="accordion-body">
+                <p>Informe uma das opções abaixo:</p>
+                <ul class="mb-2 small">
+                  @foreach(\App\Models\Participante::SEXOS as $sexo)
+                  <li><code>{{ $sexo }}</code></li>
+                  @endforeach
+                </ul>
+                <p class="mb-0 text-muted small">Deixe vazio para preservar o valor do cadastro existente. Valores fora da lista precisam ser corrigidos antes da importação.</p>
               </div>
             </div>
           </div>

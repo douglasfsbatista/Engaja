@@ -6,7 +6,9 @@ use App\Http\Controllers\AgendamentoNotificacaoController;
 use App\Http\Controllers\AgendamentoParticipanteController;
 use App\Http\Controllers\AtividadeAcaoController;
 use App\Http\Controllers\AtividadeController;
+use App\Http\Controllers\AtualizacaoCadastralController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\AutorizacaoImagemController;
 use App\Http\Controllers\AutorizacaoImagemImportController;
 use App\Http\Controllers\AvaliacaoAtividadeController;
 use App\Http\Controllers\AvaliacaoConsolidadaController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\AvaliacaoController;
 use App\Http\Controllers\Cartas\AuthController as CartasAuthController;
 use App\Http\Controllers\Cartas\CartaController as CartasCartaController;
 use App\Http\Controllers\Cartas\CartaViewerDiagnosticController as CartasViewerDiagnosticController;
+use App\Http\Controllers\Cartas\RelatorioController as CartasRelatorioController;
 use App\Http\Controllers\Cartas\UserManagementController as CartasUserManagementController;
 use App\Http\Controllers\CertificadoController;
 use App\Http\Controllers\DashboardController;
@@ -28,6 +31,7 @@ use App\Http\Controllers\ModeloCertificadoController;
 use App\Http\Controllers\MunicipioController;
 use App\Http\Controllers\PainelGerencialController;
 use App\Http\Controllers\ParticipantesExclusivosController;
+use App\Http\Controllers\PresencaAutorizacaoImagemController;
 use App\Http\Controllers\PresencaController;
 use App\Http\Controllers\PresencaGerenciamentoController;
 use App\Http\Controllers\PresencaImportController;
@@ -38,6 +42,7 @@ use App\Http\Controllers\RelatorioQuantitativoController;
 use App\Http\Controllers\TemplateAvaliacaoController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\UsuariosSemVinculoController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -97,6 +102,9 @@ Route::prefix('cartas')->name('cartas.')->group(function () {
         Route::middleware('cartas.verified')->group(function () {
             Route::post('/welcome-seen', [CartasAuthController::class, 'markWelcomeSeen'])->name('welcome.seen');
             Route::get('/dashboard', [CartasCartaController::class, 'dashboard'])->name('dashboard');
+            Route::get('/relatorios', [CartasRelatorioController::class, 'index'])
+                ->middleware('can:cartas.ver-relatorios')
+                ->name('relatorios.index');
             Route::get('/usuarios', [CartasUserManagementController::class, 'index'])->name('usuarios.index');
             Route::get('/usuarios/{managedUser}/editar', [CartasUserManagementController::class, 'edit'])->name('usuarios.edit');
             Route::put('/usuarios/{managedUser}', [CartasUserManagementController::class, 'update'])->name('usuarios.update');
@@ -107,11 +115,14 @@ Route::prefix('cartas')->name('cartas.')->group(function () {
             Route::post('/cartas/{carta}/mensagens', [CartasCartaController::class, 'storeMessage'])->name('cartas.mensagens.store');
             Route::post('/cartas/{carta}/responder', [CartasCartaController::class, 'respond'])->name('cartas.respond');
             Route::delete('/cartas/{carta}', [CartasCartaController::class, 'destroy'])->name('cartas.destroy');
+            Route::post('/mensagens/aprovar-lote', [CartasCartaController::class, 'approveBatch'])->name('mensagens.approve-batch');
             Route::post('/mensagens/{mensagem}/aprovar', [CartasCartaController::class, 'approveMessage'])->name('mensagens.approve');
             Route::post('/mensagens/{mensagem}/solicitar-ajuste', [CartasCartaController::class, 'requestMessageAdjustment'])->name('mensagens.adjustment');
             Route::put('/mensagens/{mensagem}/ajustar', [CartasCartaController::class, 'updateAdjustedMessage'])->name('mensagens.update-adjustment');
             Route::get('/mensagens/{mensagem}/preview', [CartasCartaController::class, 'preview'])->name('mensagens.preview');
             Route::get('/mensagens/{mensagem}/download', [CartasCartaController::class, 'download'])->name('mensagens.download');
+            Route::get('/mensagens/{mensagem}/download-original', [CartasCartaController::class, 'downloadOriginal'])->name('mensagens.download-original');
+            Route::put('/mensagens/{mensagem}', [CartasCartaController::class, 'updateSentMessage'])->name('mensagens.update');
             Route::post('/diagnostico/visualizador', [CartasViewerDiagnosticController::class, 'store'])->name('diagnostico.visualizador');
             Route::post('/usuarios/{managedUser}/enviar-avaliacao', [CartasUserManagementController::class, 'enviarAvaliacao'])->name('usuarios.enviar-avaliacao');
         });
@@ -134,6 +145,16 @@ Route::middleware(['auth', 'role:administrador|gerente|eq_pedagogica|articulador
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/gerador-qr-code', function (Request $request) {
+        $dados = $request->validate([
+            'link' => ['nullable', 'string', 'max:2048', 'url:http,https'],
+        ]);
+
+        return view('qrcode.gerador', [
+            'link' => $dados['link'] ?? null,
+        ]);
+    })->name('qrcode.gerador');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -301,6 +322,14 @@ Route::middleware(['auth', 'role:administrador|gerente|eq_pedagogica|articulador
         Route::get('cadastrar', [UserManagementController::class, 'create'])->name('create');
         Route::post('/', [UserManagementController::class, 'store'])->name('store');
         Route::get('verificar', [UserManagementController::class, 'verificarIndex'])->name('verificar.index');
+        Route::prefix('atualizacao-cadastral')->name('atualizacao-cadastral.')->middleware('role:administrador')->controller(AtualizacaoCadastralController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/modelo', 'template')->name('modelo');
+            Route::post('/', 'upload')->name('upload');
+            Route::get('/preview', 'preview')->name('preview');
+            Route::post('/preview', 'savePage')->name('save');
+            Route::post('/confirmar', 'confirm')->name('confirmar');
+        });
         Route::post('verificar', [UserManagementController::class, 'verificarProcessar'])->name('verificar.processar');
         Route::get('verificar/exportar/{format}', [UserManagementController::class, 'verificarExportar'])->name('verificar.exportar');
         Route::middleware('role:administrador|gerente')->group(function () {
@@ -408,6 +437,19 @@ Route::resource('eventos.atividades', AtividadeController::class)
 Route::get('/eventos/{evento_id}/{atividade_id}/cadastro-e-inscricao', [EventoController::class, 'cadastro_inscricao'])->name('evento.cadastro_inscricao');
 Route::post('/eventos/cadastro-e-inscricao/store', [EventoController::class, 'store_cadastro_inscricao'])->name('evento.store_cadastro_inscricao');
 
+Route::middleware('auth')->group(function () {
+    Route::get('/minhas-autorizacoes-imagem', [AutorizacaoImagemController::class, 'minhas'])->name('profile.autorizacoes-imagem');
+    Route::post('/minhas-autorizacoes-imagem/{evento}', [AutorizacaoImagemController::class, 'salvarMinha'])->name('profile.autorizacoes-imagem.salvar');
+
+    Route::get('/autorizacoes-imagem', [AutorizacaoImagemController::class, 'index'])->name('autorizacoes-imagem.index');
+    Route::get('/autorizacoes-imagem/exportar', [AutorizacaoImagemController::class, 'exportar'])->name('autorizacoes-imagem.export');
+    Route::post('/eventos/{evento}/participantes/{participante}/autorizacao-imagem', [AutorizacaoImagemController::class, 'registrar'])->name('autorizacoes-imagem.registrar');
+});
+Route::post('/presenca/{atividade}/autorizacao-imagem', [PresencaAutorizacaoImagemController::class, 'store'])
+    ->middleware('throttle:autorizacao-imagem-publica')->name('presenca.autorizacao-imagem');
+
+Route::post('/presenca/{atividade}/identificar', [PresencaController::class, 'identificar'])
+    ->middleware('throttle:autorizacao-imagem-publica')->name('presenca.identificar');
 Route::get('/presenca/{atividade}/confirmar', [PresencaController::class, 'confirmarPresenca'])->name('presenca.confirmar');
 Route::post('/presenca/{atividade}/confirmar', [PresencaController::class, 'store'])->name('presenca.store');
 Route::post('/presenca/{atividade}/demograficos', [PresencaController::class, 'salvarDemograficosEConfirmar'])->name('presenca.demograficos');
