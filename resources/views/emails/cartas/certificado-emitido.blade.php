@@ -94,8 +94,7 @@
       <p>Olá, {{ $voluntarioNome }}!</p>
 
       <p>
-        É com muita alegria que informamos que o seu certificado de participação na ação
-        <strong>{{ $acao }}</strong>, do projeto <strong>Cartas para Esperançar</strong>, já está disponível!
+        É com muita alegria que informamos que o seu certificado de participação na ação <strong>Cartas para Esperançar</strong> já está disponível!
       </p>
 
       <p>
